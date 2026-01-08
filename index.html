@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Garden Surprise</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: sans-serif;
+  background: #fffaf3;
+  overflow: hidden;
+}
+
+.page {
+  position: fixed;
+  inset: 0;
+  display: none;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+}
+
+.page.active {
+  display: flex;
+}
+
+/* ---------- PAGE 1 ---------- */
+.garden-wrap {
+  position: relative;
+  width: 90vw;
+  max-width: 380px;
+}
+
+.garden {
+  width: 100%;
+  position: relative;
+  z-index: 1;
+}
+
+.plant-zone {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+
+.flowers {
+  margin-top: 15px;
+  display: flex;
+  gap: 10px;
+}
+
+.flowers img {
+  width: 50px;
+  cursor: grab;
+}
+
+/* ---------- PAGE 2 ---------- */
+#page2 {
+  text-align: center;
+  padding: 20px;
+}
+
+.type-text {
+  font-size: 20px;
+  margin-bottom: 20px;
+  min-height: 60px;
+}
+
+.people {
+  position: relative;
+  width: 90vw;
+  max-width: 360px;
+  height: 200px;
+}
+
+.people img {
+  position: absolute;
+  width: 120px;
+}
+
+#sleep {
+  left: 0;
+  bottom: 0;
+}
+
+#stand {
+  right: 0;
+  bottom: 0;
+  cursor: pointer;
+}
+
+.blood {
+  position: absolute;
+  left: 40px;
+  bottom: 60px;
+  font-size: 28px;
+  animation: pop 0.5s ease;
+}
+
+@keyframes pop {
+  from { transform: scale(0); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.next {
+  position: fixed;
+  right: 15px;
+  bottom: 15px;
+  padding: 10px 16px;
+}
+
+/* ---------- PAGE 3 ---------- */
+#page3 {
+  text-align: center;
+}
+
+#page3 img.person {
+  width: 150px;
+}
+
+.items {
+  display: flex;
+  gap: 20px;
+  margin-top: 15px;
+}
+
+.items img {
+  width: 80px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- PAGE 1 -->
+<div id="page1" class="page active">
+  <div class="garden-wrap">
+    <img src="images/garden.png" class="garden">
+    <div class="plant-zone" id="plantZone"></div>
+  </div>
+
+  <div class="flowers">
+    <img src="images/flower1.png" draggable="true">
+    <img src="images/flower2.png" draggable="true">
+    <img src="images/flower3.png" draggable="true">
+    <img src="images/flower4.png" draggable="true">
+    <img src="images/flower5.png" draggable="true">
+  </div>
+</div>
+
+<!-- PAGE 2 -->
+<div id="page2" class="page">
+  <div class="type-text" id="typeText"></div>
+
+  <div class="people">
+    <img src="images/person-sleep.png" id="sleep">
+    <img src="images/person-stand.png" id="stand">
+  </div>
+
+  <button class="next" onclick="goPage(3)">มานี้ไอ้หนู ➜</button>
+</div>
+
+<!-- PAGE 3 -->
+<div id="page3" class="page">
+  <img src="images/person-center.png" class="person">
+  <p style="margin-top:10px;">มากินก่อนสิไอ้หนู</p>
+
+  <div class="items">
+    <img src="images/watermelon.png">
+    <img src="images/chicken.png">
+  </div>
+</div>
+
+<audio id="popSound" src="sounds/pop.mp3"></audio>
+
+<script>
+let planted = 0;
+let draggedFlower = null;
+
+const plantZone = document.getElementById("plantZone");
+const flowers = document.querySelectorAll(".flowers img");
+
+/* DRAG */
+flowers.forEach(flower => {
+  flower.addEventListener("dragstart", e => {
+    draggedFlower = flower; // จำดอกไม้ต้นทาง
+    e.dataTransfer.setData("src", flower.src);
+  });
+});
+
+plantZone.addEventListener("dragover", e => e.preventDefault());
+
+plantZone.addEventListener("drop", e => {
+  e.preventDefault();
+
+  const img = document.createElement("img");
+  img.src = e.dataTransfer.getData("src");
+  img.style.position = "absolute";
+  img.style.width = "40px";
+  img.style.left = e.offsetX - 20 + "px";
+  img.style.top = e.offsetY - 20 + "px";
+  img.style.zIndex = 5;
+
+  plantZone.appendChild(img);
+
+  if (draggedFlower) {
+    draggedFlower.remove(); // 🔥 ลบดอกไม้ที่ถูกลาก
+    draggedFlower = null;
+  }
+
+  planted++;
+  if (planted === 5) {
+    setTimeout(() => goPage(2), 800);
+  }
+});
+
+/* PAGE */
+function goPage(n) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.getElementById("page" + n).classList.add("active");
+  if (n === 2) startTyping();
+}
+
+/* TYPE */
+function startTyping() {
+  const text = "มุง อู้หรอ!!!";
+  const el = document.getElementById("typeText");
+  el.textContent = "";
+  let i = 0;
+  const t = setInterval(() => {
+    el.textContent += text[i++];
+    if (i === text.length) clearInterval(t);
+  }, 80);
+}
+
+/* CLICK */
+document.getElementById("stand").onclick = () => {
+  const blood = document.createElement("div");
+  blood.className = "blood";
+  blood.textContent = "🩸🩸🩸";
+  document.querySelector(".people").appendChild(blood);
+
+  document.getElementById("popSound").play();
+  setTimeout(() => blood.remove(), 800);
+};
+</script>
+
+</body>
+</html>
